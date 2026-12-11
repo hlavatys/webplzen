@@ -27,6 +27,14 @@ document.querySelectorAll('[data-feature]').forEach(link => link.addEventListene
 const nastaveni = (window.WEB_CONFIG && window.WEB_CONFIG.formular) || {};
 const CHYBA = 'Poptávku se nepodařilo odeslat. Zkuste to znovu nebo zavolejte na 775 123 466.';
 
+/* Když služba do 15 sekund neodpoví, ukáže se chyba (návštěvník nečeká donekonečna). */
+const puvodniFetch = window.fetch.bind(window);
+const fetch = (url, opt = {}) => {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 15000);
+  return puvodniFetch(url, {...opt, signal: c.signal}).finally(() => clearTimeout(t));
+};
+
 async function odesliPoptavku(data) {
   const sluzba = goal.selectedOptions[0] ? goal.selectedOptions[0].textContent : data.goal;
   if (nastaveni.zpusob === 'formsubmit') {
@@ -39,9 +47,48 @@ async function odesliPoptavku(data) {
         'Služba': sluzba, 'Jméno nebo firma': data.name, 'Kontakt': data.contact, 'Popis': data.message
       })
     });
-    const result = await response.json();
-    if (!response.ok || String(result.success) !== 'true') throw new Error(CHYBA);
-    return;
+    let result = {};
+    try { result = await response.json(); } catch (e) { /* odpověď bez JSON */ }
+    if (response.ok && String(result.success) === 'true') return;
+    const zprava = String(result.message || '');
+    if (/activat/i.test(zprava)) throw new Error('Formulář čeká na aktivaci. Potvrďte prosím odkaz v e-mailu od FormSubmit a odešlete poptávku znovu.');
+    console.warn('FormSubmit odpověď:', response.status, result);
+    throw new Error(CHYBA + (zprava ? ' (' + zprava + ')' : ''));
+  }
+  if (nastaveni.zpusob === 'web3forms') {
+    const response = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: JSON.stringify({
+        access_key: nastaveni.web3formsKlic,
+        subject: nastaveni.predmet || 'Nová poptávka z webu',
+        from_name: 'Web Plzen',
+        replyto: data.contact.includes('@') ? data.contact : undefined,
+        'Služba': sluzba, 'Jméno nebo firma': data.name, 'Kontakt': data.contact, 'Popis': data.message
+      })
+    });
+    let result = {};
+    try { result = await response.json(); } catch (e) {}
+    if (response.ok && result.success === true) return;
+    console.warn('Web3Forms odpověď:', response.status, result);
+    throw new Error(CHYBA + (result.message ? ' (' + result.message + ')' : ''));
+  }
+  if (nastaveni.zpusob === 'formspree') {
+    const response = await fetch('https://formspree.io/f/' + encodeURIComponent(nastaveni.formspreeId), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: JSON.stringify({
+        _subject: nastaveni.predmet || 'Nová poptávka z webu',
+        _replyto: data.contact.includes('@') ? data.contact : undefined,
+        'Služba': sluzba, 'Jméno nebo firma': data.name, 'Kontakt': data.contact, 'Popis': data.message
+      })
+    });
+    let result = {};
+    try { result = await response.json(); } catch (e) {}
+    if (response.ok && result.ok !== false) return;
+    console.warn('Formspree odpověď:', response.status, result);
+    const chyby = (result.errors || []).map(e => e.message).join(', ');
+    throw new Error(CHYBA + (chyby ? ' (' + chyby + ')' : ''));
   }
   if (nastaveni.zpusob === 'php') {
     const response = await fetch(nastaveni.phpAdresa || 'poptavka.php', {method: 'POST', body: new URLSearchParams({...data, sluzba})});
@@ -67,7 +114,7 @@ form.addEventListener('submit', async event => {
     feedback.className = 'sent';
     if (window.zaznamenej) window.zaznamenej('poptavka_odeslana');
   } catch (error) {
-    feedback.textContent = error instanceof SyntaxError || error instanceof TypeError ? CHYBA : error.message;
+    feedback.textContent = error instanceof SyntaxError || error instanceof TypeError || error.name === 'AbortError' ? CHYBA : error.message;
     feedback.className = 'send-error';
   } finally {
     feedback.hidden = false;

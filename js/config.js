@@ -9,12 +9,18 @@ window.WEB_CONFIG = {
      zpusob:
        "formsubmit"  poptávka přijde na e-mail níže přes službu FormSubmit (zdarma, bez registrace).
                      Při první poptávce přijde aktivační e-mail, ten jednou potvrďte.
+       "web3forms"   poptávka přijde přes Web3Forms (zdarma 250 měsíčně). Klíč získáte na web3forms.com
+                     zadáním e-mailu, přijde vám do pošty. Vložte ho do web3formsKlic.
+       "formspree"   poptávka přijde přes Formspree (zdarma 50 měsíčně, přehled poptávek v účtu).
+                     Z adresy formuláře https://formspree.io/f/xxxxxxxx vložte xxxxxxxx do formspreeId.
        "php"         poptávku odešle soubor poptavka.php na hostingu s PHP.
                      Na GitHub Pages PHP nefunguje, proto tam používejte "formsubmit".
        "vypnuto"     formulář nic neodešle a ukáže telefon a e-mail.                      */
   formular: {
-    zpusob: "formsubmit",
+    zpusob: "formspree",
     email: "shlavaty@seznam.cz",
+    web3formsKlic: "",
+    formspreeId: "mjyryeky",
     phpAdresa: "poptavka.php",
     predmet: "Nová poptávka z webu Web Plzen"
   },
