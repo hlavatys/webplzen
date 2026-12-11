@@ -1,0 +1,6 @@
+/* Doplňky, které se zobrazí jen když je zapnete v js/config.js (cookie lišta).
+   Používají stejné barvy jako zbytek webu. */
+.cookie-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:50;max-width:560px;margin-left:auto;background:var(--night);color:#fff;border:1px solid #6f5c99;border-radius:12px;padding:16px 18px;box-shadow:0 12px 40px #130a2888}
+.cookie-bar p{color:#e0d9eb;font-size:.92rem}
+.cookie-bar .actions{margin-top:12px}
+.cookie-bar .btn.outline{color:#fff}
