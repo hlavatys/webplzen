@@ -1,5 +1,11 @@
 /* Web Plzen, funkce stránky: menu, ukázky a poptávkový formulář. */
 
+/* Akce s datem konce: prvky s třídou "akce" a data-konec="RRRR-MM-DD" se po tomto dni samy skryjí. */
+document.querySelectorAll('.akce[data-konec]').forEach(el => {
+  const [r, m, d] = el.dataset.konec.split('-').map(Number);
+  if (new Date() > new Date(r, m - 1, d, 23, 59, 59)) el.hidden = true;
+});
+
 const dialog = document.querySelector('#demo-dialog');
 const demoContent = document.querySelector('#demo-content');
 const goal = document.querySelector('#goal');
